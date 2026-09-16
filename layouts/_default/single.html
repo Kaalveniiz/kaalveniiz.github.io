@@ -25,3 +25,9 @@
 <div class="post-content">{{ .Content }}</div>
 {{ end }}
 {{ end }}
+
+{{ define "page_scripts" }}
+{{ if eq .Section "posts" }}
+<script src="{{ "js/code-copy.js" | relURL }}" defer></script>
+{{ end }}
+{{ end }}

@@ -3,6 +3,7 @@
   --fg: #000000;
   --line: #000000;
   --panel: #ffffff;
+  --code-border: #777777;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -11,6 +12,7 @@
     --fg: #ffffff;
     --line: #ffffff;
     --panel: #000000;
+    --code-border: #999999;
   }
 }
 
@@ -71,7 +73,7 @@ a:focus-visible {
 
 .shell {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 260px minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -93,7 +95,7 @@ a:focus-visible {
   white-space: normal;
 }
 
-.post-list, .meta, .tree-list, .topic-list {
+.post-list, .topic-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -251,7 +253,69 @@ a:focus-visible {
 }
 
 .post-content img { max-width: 100%; height: auto; }
-.post-content pre { overflow-x: auto; }
+
+.post-content pre {
+  margin: 24px 0;
+  padding: 20px;
+  border: 1px solid var(--code-border);
+  border-radius: 6px;
+  background: #272822;
+  color: #f8f8f2;
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+  tab-size: 4;
+}
+
+.post-content pre code { font: inherit; }
+
+/* Hugo's highlighted line wrappers use inline flex styles. Let long lines wrap
+   naturally, keeping the original whitespace and copied text intact. */
+.post-content pre code > span { display: inline !important; }
+
+.code-block {
+  margin: 24px 0;
+  border: 1px solid var(--code-border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #272822;
+  color: #f8f8f2;
+}
+
+.post-content .code-block pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.code-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--code-border);
+  background: #33342f;
+  font-size: 0.75rem;
+}
+
+.code-copy {
+  padding: 5px 10px;
+  border: 1px solid #aaaaaa;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.code-copy:hover { background: #4b4c46; }
+.code-copy:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+
 .post-content table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 .post-content th, .post-content td { padding: 7px 10px; border: 1px solid var(--line); }
 

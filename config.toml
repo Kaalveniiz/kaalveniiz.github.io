@@ -1,6 +1,6 @@
 baseURL = "https://kaalveniiz.net/"
 locale = "en-US"
-title = "kaalveniiz.blog"
+title = "kaalveniiz.net"
 disableKinds = ["rss"]
 relativeURLs = false
 

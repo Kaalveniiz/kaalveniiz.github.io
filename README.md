@@ -1,117 +1,61 @@
-# kaalveniiz.github.io
-blog
+# kaalveniiz.net
 
-## Hugo quick start
+Hugo source and generated GitHub Pages files for <https://kaalveniiz.net/>.
 
-1. Create a new post:
-   `hugo new posts/my-new-post.md`
-2. Run local preview:
-   `hugo server -D`
-3. Build static files:
-   `hugo`
+## Folder structure
 
-## Notes
+| Path | Purpose |
+| --- | --- |
+| `content/posts/` | Blog posts in Markdown, including their title, date, slug, and tags. |
+| `content/about.md`, `content/stats.md`, `content/tafl.md` | About, visitor statistics, and Tafl pages. |
+| `content/archive/_index.md` | Enables the archive section. |
+| `layouts/index.html` | Home page template. |
+| `layouts/_default/` | Shared page frame, individual pages, topics, statistics, and Tafl templates. |
+| `layouts/posts/`, `layouts/archive/` | Latest-post and archive templates. |
+| `layouts/partials/` | Navigation and post-list templates shared by other pages. |
+| `static/` | Source CSS, JavaScript, and custom-domain file (`CNAME`). Hugo copies these into the published site. |
+| `tools/editor.html` | Browser editor used to create posts and save images. |
+| `cloudflare-analytics/` | Worker source, D1 database schema, configuration, and deployment instructions for the Stats page. |
+| `.github/workflows/hugo-pages.yml` | Builds with Hugo 0.128.2 and commits generated files to the repository root. |
+| `config.toml` | Site title, URL, description, post URLs, tags, and analytics endpoint. RSS is disabled. |
 
-- RSS is disabled in `config.toml`.
-- First post is at `content/posts/hello-world.md`.
+The following root paths are **generated, published files**. Keep them for the current GitHub Pages deployment, but edit their sources above:
 
-## Easy post tool
+- `about/`, `archive/`, `posts/`, `stats/`, `tafl/`, `tags/`
+- `css/`, `js/`
+- `index.html`, `sitemap.xml`, `CNAME`
 
-Use this helper to create a post without manually editing front matter:
+`public/` is disposable local build output and is ignored by Git. Hugo recreates it when you run `hugo`. Hugo and Wrangler may also create ignored build locks and caches. No local `node_modules/` installation is needed to build the blog.
+
+## Create and publish a post
+
+1. Open `tools/editor.html` in your browser.
+2. Enter the title, date, tags, and content. The default slug combines the title with a timestamp. Leave Draft mode unchecked to publish.
+3. Add images if needed, then generate and download the Markdown into `content/posts/`. For manual saves, copy images into `static/images/` using the names shown in the editor.
+4. Alternatively, use **Connect Repo Folder** and **Save To Repo** to write the post and images directly. This requires Chrome or Edge in a secure context, such as `http://localhost`.
+5. Preview with `hugo server -D`. The `-D` option includes drafts; normal builds exclude them.
+6. Commit and push to `main`. GitHub Actions builds the site and commits the generated files; GitHub Pages serves the repository root.
+
+For a local editor with folder access, run this from the repository root:
 
 ```bash
-./tools/new-post.sh "Your Post Title"
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Or run without a title and it will ask:
+Then open <http://localhost:8000/tools/editor.html>.
+
+The editor writes its own front matter. It does not use Hugo archetypes. The unused `archetypes/default.md` (a starter template for `hugo new`) and terminal helper were removed in favor of this authoring workflow.
+
+## Build
 
 ```bash
-./tools/new-post.sh
+hugo
 ```
 
-It will ask for tags, ask if it should be a draft, then let you paste your post text.
-Press `Ctrl-D` to finish pasting.
-After that, you can choose to add images by dragging files into Terminal.
-
-### Image flow with the tool
-
-1. Run `./tools/new-post.sh`
-2. Paste your post text, then press `Ctrl-D`
-3. Type `y` for "Add images now?"
-4. Drag and drop photo files into Terminal and press Enter
-
-The tool will:
-- copy images into `static/images/`
-- auto-insert Markdown like `![name](/images/file.jpg)` into your post
-
-## Web helper editor
-
-Open:
-
-- `tools/editor.html`
-
-Features:
-
-- fill title/tags/draft/date
-- default slug is current time (`DD-MM-YYYY HH:MM:SS`)
-- paste post content
-- drag/drop images
-- generate/copy/download Markdown
-- optional direct save into `content/posts/` and `static/images/` (Chrome/Edge on `https://` or `http://localhost`)
-
-## Deployment
-
-- GitHub Actions workflow at `.github/workflows/hugo-pages.yml` builds and deploys Hugo on every push to `main`.
-- New posts in `content/posts/` appear on the site after the Actions run finishes.
-
-## Clean structure (single source of truth)
-
-Only edit these for content/design:
-
-- `content/posts/*.md` (your posts)
-- `content/about.md`
-- `layouts/` (templates)
-- `static/` (assets)
-- `config.toml`
-
-Do not manually edit generated output:
-
-- `public/` (local build output only; ignored by git)
-- root HTML/XML output files
-
-## Safe publish checklist
-
-1. Add/edit post in `content/posts/`
-2. Ensure front matter has:
-   - `draft = false`
-   - slug with dashes only (no spaces/colon)
-3. Preview locally: `hugo server -D`
-4. Commit + push to `main`
-5. Wait for GitHub Actions deploy to finish
+Use Hugo 0.128.2 to match deployment. The templates also build with the locally installed Hugo 0.161.1. The single home page template is `layouts/index.html`; the duplicate `layouts/_default/home.html` and unused generic list fallback were removed.
 
 ## Analytics
 
-The project includes a privacy-conscious Cloudflare Worker and D1 counter for unique human visitors and aggregate AI reads. It is currently disabled by default.
+Analytics is enabled in `config.toml` through the configured Cloudflare Worker endpoint. The Stats page displays human visitor estimates and aggregate AI reads for the last completed Hong Kong day and overall through that day.
 
-- Frontend integration kept in repo:
-  - `content/stats.md`
-  - `layouts/_default/stats.html`
-  - `static/js/analytics.js`
-  - `layouts/partials/sidebar-tree.html` (Stats link)
-  - `layouts/_default/baseof.html` (analytics script hook)
-- Active backend implementation:
-  - `cloudflare-analytics/`
-
-Current status:
-
-- `config.toml` uses `analytics_endpoint = ""` (disabled).
-- If endpoint is empty, blog works normally and stats calls are skipped.
-
-After deploying the Worker, enable it with:
-
-```toml
-[params]
-  analytics_endpoint = "https://kaalveniiz-analytics.<your-subdomain>.workers.dev"
-```
-
-The public Stats page shows unique human visitors plus AI crawler, AI search, and AI assistant reads for the last completed Hong Kong day and overall through that day. The backend stores only keyed HMAC visitor identifiers and daily AI category totals, never raw IP addresses or crawler identities. AI measurement requires a custom domain proxied through Cloudflare. See `cloudflare-analytics/README.md` for setup and deployment.
+`static/js/analytics.js` sends visitor events and loads statistics. `cloudflare-analytics/` contains the backend used by this integration. See [its README](cloudflare-analytics/README.md) for database and Worker setup. An empty `analytics_endpoint` disables requests.
