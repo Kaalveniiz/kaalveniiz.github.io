@@ -210,103 +210,85 @@
     return null;
   }
 
-  function evaluateBoard(board, side, captures) {
+  function evaluateBoard(board, side) {
     var king = findKing(board);
-    var kingDist = king ? manhattanToNearestCorner(king.r, king.c) : 0;
-    if (side === "attackers") return captures * 100 + (24 - kingDist * 2);
-    return captures * 100 + (50 - kingDist * 3);
-  }
-
-  function countSide(board, side) {
-    var n = 0;
+    // Positive scores favour defenders. A defender is scarcer than an attacker.
+    var score = 0;
+    var adjacent = 0;
     for (var r = 0; r < SIZE; r++) {
       for (var c = 0; c < SIZE; c++) {
-        if (side === "attackers") {
-          if (board[r][c] === ATTACKER) n += 1;
-        } else if (board[r][c] === DEFENDER) {
-          n += 1;
+        if (board[r][c] === DEFENDER) score += 100;
+        if (board[r][c] === ATTACKER) {
+          score -= 60;
+          if (king) {
+            var distance = Math.abs(r - king.r) + Math.abs(c - king.c);
+            score += distance;
+            if (distance === 1) adjacent += 1;
+          }
         }
       }
     }
-    return n;
-  }
 
-  function kingDistanceToEdge(board) {
-    var pos = findKing(board);
-    if (!pos) return 1000000000;
-    return Math.min(pos.r, pos.c, SIZE - 1 - pos.r, SIZE - 1 - pos.c);
-  }
-
-  function attackersAdjacentToKing(board) {
-    var pos = findKing(board);
-    if (!pos) return 0;
-    var count = 0;
-    var dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
-    for (var i = 0; i < dirs.length; i++) {
-      var rr = pos.r + dirs[i][0];
-      var cc = pos.c + dirs[i][1];
-      if (inBounds(rr, cc) && board[rr][cc] === ATTACKER) count += 1;
+    if (king) {
+      var kingMoves = legalMovesForPiece(board, king.r, king.c);
+      score += kingMoves.length * 3;
+      score -= manhattanToNearestCorner(king.r, king.c) * 8;
+      score -= adjacent * adjacent * 15;
+      for (var i = 0; i < kingMoves.length; i++) {
+        if (isCorner(kingMoves[i].to.r, kingMoves[i].to.c)) score += 180;
+      }
     }
-    return count;
+    return side === "defenders" ? score : -score;
   }
 
-  function distanceToKing(board, r, c) {
-    var pos = findKing(board);
-    if (!pos) return 1000000000;
-    return Math.abs(r - pos.r) + Math.abs(c - pos.c);
-  }
-
-  function compareKeys(a, b) {
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] > b[i]) return 1;
-      if (a[i] < b[i]) return -1;
-    }
-    return 0;
-  }
-
-  function chooseGreedyMove() {
+  function chooseMove() {
     var moves = allLegalMoves(state.board, state.turn);
     if (!moves.length) return null;
 
     var side = state.turn;
-    var best = [];
-    var bestKey = null;
-
+    var opponent = side === "attackers" ? "defenders" : "attackers";
+    var WIN = 1000000;
+    var candidates = [];
     for (var i = 0; i < moves.length; i++) {
-      var m = moves[i];
-      var b = cloneBoard(state.board);
-      var beforeEnemy = countSide(b, side === "attackers" ? "defenders" : "attackers");
-      var res = applyMove(b, m);
-      var afterEnemy = countSide(b, side === "attackers" ? "defenders" : "attackers");
+      var board = cloneBoard(state.board);
+      var result = applyMove(board, moves[i]);
+      if (result.winner === side) return moves[i];
+      candidates.push({ move: moves[i], board: board, score: evaluateBoard(board, side) });
+    }
+    // Try promising moves first so bad alternatives can be rejected sooner.
+    candidates.sort(function (a, b) { return b.score - a.score; });
+    var best = [];
+    var bestScore = -Infinity;
 
-      var captures = Math.max(0, beforeEnemy - afterEnemy);
-      var isWin = res.winner === side;
-      var key;
-
-      if (side === "defenders") {
-        var kingDist = kingDistanceToEdge(b);
-        key = [isWin ? 1 : 0, captures, -kingDist, 0];
-      } else {
-        var adj = attackersAdjacentToKing(b);
-        var movedDist = distanceToKing(b, m.from.r, m.from.c);
-        key = [isWin ? 1 : 0, captures, adj, -movedDist];
+    // Two plies: our move, then the opponent's strongest reply. Score the
+    // resulting position, so a capture also accounts for immediate retaliation.
+    for (var j = 0; j < candidates.length; j++) {
+      var candidate = candidates[j];
+      var replies = allLegalMoves(candidate.board, opponent);
+      var worstScore = WIN; // An opponent with no legal moves loses.
+      for (var k = 0; k < replies.length; k++) {
+        var replyBoard = cloneBoard(candidate.board);
+        var replyResult = applyMove(replyBoard, replies[k]);
+        var score = replyResult.winner === opponent ? -WIN : evaluateBoard(replyBoard, side);
+        worstScore = Math.min(worstScore, score);
+        // Strict inequality keeps randomly selected ties fully evaluated.
+        if (worstScore < bestScore || worstScore === -WIN) break;
       }
 
-      if (!bestKey || compareKeys(key, bestKey) > 0) {
-        bestKey = key;
-        best = [m];
-      } else if (compareKeys(key, bestKey) === 0) {
-        best.push(m);
+      if (worstScore > bestScore) {
+        bestScore = worstScore;
+        best = [candidate.move];
+      } else if (worstScore === bestScore) {
+        best.push(candidate.move);
       }
     }
 
-    if (!best.length) return null;
     return best[Math.floor(Math.random() * best.length)];
   }
 
   function aiMove() {
     if (state.winner) return;
-    var best = chooseGreedyMove();
+    var best = chooseMove();
     if (!best) {
       state.winner = state.turn === "attackers" ? "defenders" : "attackers";
       render();
