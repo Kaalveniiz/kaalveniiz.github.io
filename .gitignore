@@ -4,3 +4,6 @@ public/
 resources/
 node_modules/
 .wrangler/
+
+# Local maintenance notes; not part of the repository or published site.
+/local-memos/

@@ -46,6 +46,12 @@ Then open <http://localhost:8000/tools/editor.html>.
 
 The editor writes its own front matter. It does not use Hugo archetypes. The unused `archetypes/default.md` (a starter template for `hugo new`) and terminal helper were removed in favor of this authoring workflow.
 
+### Post filenames and dates
+
+Keep all posts directly in `content/posts/`. Use lowercase, hyphen-separated filenames in the form `topic-DDMM-YYYY.md`, with the day, month, and year taken from the post's `date`: for example, `frea-0312-2026.md`, `eduroam-3108-2026.md`, or `samd-chapter-1-0906-2026.md`. Always include the year so recurring topics remain distinct across years. Include a chapter number or short subject when several posts share a topic and date.
+
+The editor still saves using the slug as the filename; rename the downloaded or saved Markdown file to this convention. When reorganizing an existing post, change only its filename. Keep its front matter and body intact: `slug` preserves the public URL, and `date` preserves its publication date and archive placement. Preserve `lastmod` too if one is present. The current posts have no explicit `lastmod`; their sitemap modification dates use the existing publication dates. GitHub will record the rename as a new repository change, but this does not change the dates shown on the blog.
+
 ## Build
 
 ```bash
