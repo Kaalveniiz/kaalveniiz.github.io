@@ -319,6 +319,19 @@ a:focus-visible {
 .post-content table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
 .post-content th, .post-content td { padding: 7px 10px; border: 1px solid var(--line); }
 
+.guideline-index {
+  max-width: 82ch;
+  margin: 0 0 32px;
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  line-height: 1.5;
+}
+
+.guideline-index summary { cursor: pointer; font-weight: 700; }
+.guideline-index nav { margin-top: 12px; }
+.guideline-index ul { margin: 8px 0 8px 18px; padding: 0; }
+.guideline-index li { margin: 4px 0; }
+
 .post-pagination {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
